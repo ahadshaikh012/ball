@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Brick Mania - Arcade</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 95vw;
+            height: 90vh;
+            max-width: 500px;
+            max-height: 800px;
+            background: #111;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+        
+        .game-header {
+            background: #c0392b;
+            color: white;
+            padding: 8px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            padding: 6px;
+            background: #222;
+            font-size: 13px;
+            color: white;
+        }
+        
+        .game-canvas {
+            width: 100%;
+            height: calc(100% - 60px);
+            position: relative;
+        }
+        
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: block;
+        }
+        
+        .start-screen, .game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            padding: 15px;
+        }
+        
+        .game-over-screen {
+            display: none;
+        }
+        
+        .screen-title {
+            color: #e74c3c;
+            font-size: 28px;
+            margin-bottom: 12px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8);
+            text-align: center;
+        }
+        
+        .screen-subtitle {
+            color: white;
+            font-size: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            line-height: 1.4;
+        }
+        
+        .btn {
+            background: #c0392b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 8px;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
+            border: 2px solid #e74c3c;
+            font-weight: bold;
+        }
+        
+        .btn:hover {
+            background: #e74c3c;
+        }
+        
+        .controls {
+            color: #aaa;
+            margin-top: 12px;
+            text-align: center;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        
+        .control-key {
+            background: #333;
+            padding: 2px 5px;
+            border-radius: 3px;
+            margin: 0 1px;
+        }
+        
+        /* Mobile touch controls */
+        .touch-controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            z-index: 5;
+        }
+        
+        .touch-area {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .touch-btn {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            color: white;
+            user-select: none;
+            backdrop-filter: blur(2px);
+            touch-action: manipulation;
+        }
+        
+        .touch-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(0.95);
+        }
+        
+        .touch-btn.left {
+            background: linear-gradient(135deg, rgba(221, 46, 68, 0.2), rgba(192, 57, 43, 0.2));
+            border-color: rgba(221, 46, 68, 0.5);
+        }
+        
+        .touch-btn.right {
+            background: linear-gradient(135deg, rgba(52, 152, 219, 0.2), rgba(41, 128, 185, 0.2));
+            border-color: rgba(52, 152, 219, 0.5);
+        }
+        
+        .touch-btn.space {
+            background: linear-gradient(135deg, rgba(46, 204, 113, 0.2), rgba(39, 174, 96, 0.2));
+            border-color: rgba(46, 204, 113, 0.5);
+            width: 80px;
+        }
+        
+        .btn-label {
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        
+        /* Hide desktop instructions on mobile and vice versa */
+        @media (max-width: 768px) {
+            .desktop-controls {
+                display: none;
+            }
+            
+            .mobile-controls {
+                display: block;
+            }
+        }
+        
+        @media (min-width: 769px) {
+            .mobile-controls {
+                display: none;
+            }
+            
+            .desktop-controls {
+                display: block;
+            }
+        }
+        
+        /* Adjust for very small screens */
+        @media (max-height: 600px) {
+            .game-container {
+                height: 95vh;
+            }
+            
+            .touch-controls {
+                bottom: 15px;
+                gap: 15px;
+            }
+            
+            .touch-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+            
+            .touch-btn.space {
+                width: 70px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            BRICK MANIA
+        </div>
+        <div class="game-info">
+            <div>Score: <span id="score">0</span></div>
+            <div>Lives: <span id="lives">3</span></div>
+            <div>Level: <span id="level">1</span></div>
+        </div>
+        <div class="game-canvas">
+            <canvas id="gameCanvas"></canvas>
+            <div class="touch-controls">
+                <div class="touch-area">
+                    <div class="touch-btn left" id="leftBtn">
+                        ←
+                        <div class="btn-label">LEFT</div>
+                    </div>
+                    <div class="touch-btn right" id="rightBtn">
+                        →
+                        <div class="btn-label">RIGHT</div>
+                    </div>
+                </div>
+                <div class="touch-btn space" id="spaceBtn">
+                    SPACE
+                    <div class="btn-label">LAUNCH</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="start-screen" id="startScreen">
+            <h1 class="screen-title">BRICK MANIA</h1>
+            <p class="screen-subtitle mobile-controls">Use the buttons below to play!</p>
+            <p class="screen-subtitle desktop-controls">Use arrow keys or A/D to move, SPACE to launch</p>
+            <button class="btn" id="startBtn">START GAME</button>
+            <div class="controls desktop-controls">
+                <div>Controls: <span class="control-key">←</span> <span class="control-key">→</span> or <span class="control-key">A</span> <span class="control-key">D</span></div>
+                <div>Launch: <span class="control-key">SPACE</span></div>
+            </div>
+            <div class="controls mobile-controls">
+                <div>Touch the buttons to move and launch</div>
+                <div>Or touch anywhere to move paddle</div>
+            </div>
+        </div>
+        
+        <div class="game-over-screen" id="gameOverScreen">
+            <h1 class="screen-title" id="gameOverTitle">GAME OVER</h1>
+            <p class="screen-subtitle">Score: <span id="finalScore">0</span></p>
+            <button class="btn" id="restartBtn">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const scoreElement = document.getElementById('score');
+        const livesElement = document.getElementById('lives');
+        const levelElement = document.getElementById('level');
+        const gameOverTitle = document.getElementById('gameOverTitle');
+        const finalScoreElement = document.getElementById('finalScore');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const spaceBtn = document.getElementById('spaceBtn');
+        
+        // Set canvas dimensions
+        function resizeCanvas() {
+            const container = document.querySelector('.game-canvas');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        // Game state
+        let gameRunning = false;
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        
+        // Paddle
+        const paddle = {
+            width: 80,
+            height: 10,
+            x: 0,
+            y: 0,
+            speed: 10,
+            color: '#3498db'
+        };
+        
+        // Ball
+        const ball = {
+            radius: 6,
+            x: 0,
+            y: 0,
+            dx: 4,
+            dy: -4,
+            speed: 4,
+            color: '#e74c3c',
+            launched: false
+        };
+        
+        // Bricks
+        const brickInfo = {
+            row: 5,
+            column: 7,
+            width: 55,
+            height: 18,
+            padding: 3,
+            offsetX: 30,
+            offsetY: 50
+        };
+        
+        let bricks = [];
+        let rightPressed = false;
+        let leftPressed = false;
+        let spacePressed = false;
+        
+        // Initialize bricks
+        function createBricks() {
+            bricks = [];
+            const colors = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6'];
+            for (let r = 0; r < brickInfo.row; r++) {
+                bricks[r] = [];
+                for (let c = 0; c < brickInfo.column; c++) {
+                    const x = c * (brickInfo.width + brickInfo.padding) + brickInfo.offsetX;
+                    const y = r * (brickInfo.height + brickInfo.padding) + brickInfo.offsetY;
+                    bricks[r][c] = {
+                        x,
+                        y,
+                        width: brickInfo.width,
+                        height: brickInfo.height,
+                        color: colors[r % colors.length],
+                        visible: true
+                    };
+                }
+            }
+        }
+        
+        // Reset ball position
+        function resetBall() {
+            ball.x = paddle.x + paddle.width / 2;
+            ball.y = paddle.y - ball.radius;
+            ball.dx = (Math.random() > 0.5 ? 1 : -1) * 4;
+            ball.dy = -4;
+            ball.launched = false;
+        }
+        
+        // Game over
+        function gameOver(victory) {
+            gameRunning = false;
+            finalScoreElement.textContent = score;
+            gameOverScreen.style.display = 'flex';
+        }
+        
+        // Update game objects
+        function update() {
+            if (!gameRunning) return;
+            
+            // Handle touch button controls
+            if (rightPressed) {
+                paddle.x += paddle.speed;
+            } else if (leftPressed) {
+                paddle.x -= paddle.speed;
+            }
+            
+            // Move paddle
+            if (paddle.x < 0) {
+                paddle.x = 0;
+            } else if (paddle.x + paddle.width > canvas.width) {
+                paddle.x = canvas.width - paddle.width;
+            }
+            
+            // Move ball if launched
+            if (ball.launched) {
+                ball.x += ball.dx;
+                ball.y += ball.dy;
+                
+                // Wall collision for ball
+                if (ball.x + ball.radius > canvas.width || ball.x - ball.radius < 0) {
+                    ball.dx = -ball.dx;
+                }
+                
+                if (ball.y - ball.radius < 0) {
+                    ball.dy = -ball.dy;
+                } else if (ball.y + ball.radius > canvas.height) {
+                    lives--;
+                    livesElement.textContent = lives;
+                    resetBall();
+                    
+                    if (lives <= 0) {
+                        gameOver(false);
+                    }
+                }
+            } else {
+                ball.x = paddle.x + paddle.width / 2;
+                ball.y = paddle.y - ball.radius;
+            }
+            
+            // Ball and paddle collision
+            if (ball.launched &&
+                ball.y + ball.radius > paddle.y &&
+                ball.y - ball.radius < paddle.y + paddle.height &&
+                ball.x + ball.radius > paddle.x &&
+                ball.x - ball.radius < paddle.x + paddle.width) {
+                
+                const hitPos = (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
+                ball.dx = ball.speed * hitPos * 1.2;
+                ball.dy = -ball.speed;
+            }
+            
+            // Ball and brick collision
+            let brickHit = false;
+            for (let r = 0; r < bricks.length; r++) {
+                for (let c = 0; c < bricks[r].length; c++) {
+                    const b = bricks[r][c];
+                    if (b.visible) {
+                        if (ball.x + ball.radius > b.x &&
+                            ball.x - ball.radius < b.x + b.width &&
+                            ball.y + ball.radius > b.y &&
+                            ball.y - ball.radius < b.y + b.height) {
+                            
+                            ball.dy = -ball.dy;
+                            b.visible = false;
+                            score += 10;
+                            scoreElement.textContent = score;
+                            brickHit = true;
+                            break;
+                        }
+                    }
+                }
+                if (brickHit) break;
+            }
+            
+            // Check if all bricks destroyed
+            if (brickHit) {
+                const allDestroyed = bricks.every(row => 
+                    row.every(brick => !brick.visible)
+                );
+                
+                if (allDestroyed) {
+                    level++;
+                    if (level <= 3) {
+                        levelElement.textContent = level;
+                        createBricks();
+                        resetBall();
+                        ball.speed = Math.min(6, 4 + level * 0.5);
+                    } else {
+                        gameOver(true);
+                    }
+                }
+            }
+        }
+        
+        // Draw game objects
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw paddle
+            ctx.fillStyle = paddle.color;
+            ctx.fillRect(paddle.x, paddle.y, paddle.width, paddle.height);
+            
+            // Draw ball
+            ctx.fillStyle = ball.color;
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw bricks
+            bricks.forEach(row => {
+                row.forEach(brick => {
+                    if (brick.visible) {
+                        ctx.fillStyle = brick.color;
+                        ctx.fillRect(brick.x, brick.y, brick.width, brick.height);
+                        
+                        // Add simple border
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(brick.x, brick.y, brick.width, brick.height);
+                    }
+                });
+            });
+        }
+        
+        // Optimized game loop
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Start game
+        function startGame() {
+            gameRunning = true;
+            score = 0;
+            lives = 3;
+            level = 1;
+            scoreElement.textContent = score;
+            livesElement.textContent = lives;
+            levelElement.textContent = level;
+            
+            createBricks();
+            paddle.x = (canvas.width - paddle.width) / 2;
+            paddle.y = canvas.height - 25;
+            resetBall();
+            
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+        }
+        
+        // Event listeners for buttons
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+        
+        // Touch button controls
+        leftBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            leftPressed = true;
+        });
+        
+        leftBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            leftPressed = false;
+        });
+        
+        rightBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            rightPressed = true;
+        });
+        
+        rightBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            rightPressed = false;
+        });
+        
+        spaceBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (gameRunning && !ball.launched) {
+                ball.launched = true;
+            }
+        });
+        
+        // Keyboard controls
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'd') {
+                rightPressed = true;
+            } else if (e.key === 'ArrowLeft' || e.key === 'a') {
+                leftPressed = true;
+            } else if (e.key === ' ') {
+                e.preventDefault();
+                if (gameRunning && !ball.launched) {
+                    ball.launched = true;
+                }
+            }
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'd') {
+                rightPressed = false;
+            } else if (e.key === 'ArrowLeft' || e.key === 'a') {
+                leftPressed = false;
+            }
+        });
+        
+        // Mouse and touch control for paddle movement
+        function handlePointerMove(e) {
+            if (gameRunning) {
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                let clientX;
+                
+                if (e.type.includes('touch')) {
+                    clientX = e.touches[0].clientX;
+                } else {
+                    clientX = e.clientX;
+                }
+                
+                const mouseX = clientX - rect.left;
+                paddle.x = mouseX - paddle.width / 2;
+                
+                if (paddle.x < 0) paddle.x = 0;
+                if (paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
+                
+                if (!ball.launched) {
+                    ball.x = paddle.x + paddle.width / 2;
+                    ball.y = paddle.y - ball.radius;
+                }
+            }
+        }
+        
+        // Add both mouse and touch event listeners
+        canvas.addEventListener('mousemove', handlePointerMove);
+        canvas.addEventListener('touchmove', handlePointerMove, { passive: false });
+        
+        // Prevent default touch behavior to stop scrolling
+        document.body.addEventListener('touchstart', function(e) {
+            if (e.target.closest('.game-container') || e.target === canvas) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // Start the game loop
+        gameLoop();
+    </script>
+</body>
+</html>
